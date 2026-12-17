@@ -2,130 +2,148 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ page.title | escape }} · {{ site.title | escape }}</title>
-  <meta name="description" content="{{ page.summary | default: site.title | escape }}">
-  <style>
-    :root {
-      --ink: oklch(26% .035 187); --muted: oklch(46% .024 177);
-      --paper: oklch(98.8% .009 90); --line: oklch(88% .018 155);
-      --green: oklch(39% .075 173); --sun: oklch(74% .159 49);
-      --mist: oklch(93.6% .022 145); --ridge: oklch(73% .064 155);
-    }
-    * { box-sizing: border-box }
-    body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.8 system-ui,"Microsoft YaHei",sans-serif }
-    .wrap { width: min(92%, 1000px); margin: auto }
-    a { color: inherit; text-decoration: none }
-    a:hover, a:focus-visible, a[aria-current] { color: var(--green); text-decoration: underline; text-underline-offset: 6px }
-    header, nav, .brand, footer, .section-head, .hero { display: flex; align-items: center; justify-content: space-between }
-    header { border-bottom: 1px solid var(--line); padding: 23px 0 }
-    nav { gap: clamp(14px,3vw,32px); font-size: 15px }
-    .brand { gap: 10px; font: bold 25px Georgia,serif; letter-spacing: -.8px }
-    .mark { width: 26px; height: 26px; border-radius: 50% 50% 2px 2px; background: linear-gradient(to top,var(--green) 33%,transparent 33% 40%,var(--sun) 40%) }
-    .hero { padding: clamp(44px,7vw,90px) 0; gap: 24px }
-    .hero-intro { max-width: 55% }
-    .hero svg { width: 40%; height: auto }
-    h1,h2,h3 { text-wrap: pretty; margin: 0; line-height: 1.4; overflow-wrap: anywhere }
-    h1 { font-size: clamp(34px,4.3vw,54px); letter-spacing: -.045em; font-family: Georgia,"Songti SC",SimSun,serif }
-    h2 { font-size: 24px }
-    h3 { font-size: 21px }
-    .hero p { max-width: 28em; margin: 16px 0 24px; color: var(--muted) }
-    .button { display: inline-block; border-radius: 99px; padding: 9px 21px; color: var(--paper); background: var(--green); font-size: 15px }
-    .button:hover, .button:focus-visible { color: var(--paper); background: var(--ink) }
-    .section-head { padding: 0 0 18px; border-bottom: 1px solid var(--ink) }
-    .section-head a, .back { color: var(--green); font-size: 15px }
-    .feed { margin: 0; padding: 0; list-style: none }
-    .entry { display: grid; grid-template-columns: 130px minmax(0,1fr) 24px; align-items: baseline; gap: 20px; padding: 26px 0; border-bottom: 1px solid var(--line) }
-    .entry:hover { text-decoration: none }
-    .entry:hover h3 { color: var(--green); text-decoration: underline; text-underline-offset: 6px }
-    .entry p { margin: 6px 0 0; font-size: 15px; color: var(--muted); overflow-wrap: anywhere }
-    time,footer { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
-    .archive { padding: 60px 0 30px; border-bottom: 1px solid var(--ink) }
-    article { max-width: 710px; margin: 48px auto 0; overflow-wrap: anywhere }
-    article h1 { margin: 24px 0 10px; font-size: clamp(30px,4vw,43px) }
-    article h2 { margin-top: 1.6em }
-    .body { margin-top: 32px; line-height: 1.95 }
-    .body a, .back { text-decoration: underline; text-underline-offset: 4px }
-    .body img { max-width: 100% }
-    .body pre { overflow: auto; padding: 16px; background: var(--mist) }
-    .body code { background: var(--mist); padding: 2px 5px; border-radius: 4px }
-    blockquote { border-left: 3px solid var(--sun); padding-left: 18px; margin: 24px 0; color: var(--muted) }
-    footer { margin: 68px 0 30px; gap: 12px; flex-wrap: wrap }
-    @media (max-width: 700px) {
-      .wrap { width: 89% }
-      .hero { flex-direction: column; align-items: start; padding: 42px 0 30px }
-      .hero-intro { max-width: 100% }
-      .hero svg { width: min(100%,330px); align-self: center }
-      .entry { grid-template-columns: 1fr auto; gap: 7px 8px }
-      .entry time { grid-column: 1/-1 }
-      .brand { font-size: 21px; gap: 6px }
-      nav { font-size: 14px }
-      .mark { width: 20px; height: 20px }
-    }
-  </style>
+  <meta name="description" content="{{ page.summary | default: 'waiterfit 的个人空间，记录学习笔记与技术尝试。' | escape }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <script>
+    try {
+      const choice = localStorage.getItem('waiterfit.theme');
+      if (['light','dark'].includes(choice)) document.documentElement.dataset.theme = choice;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="{{ '/journal.css' | relative_url }}">
+  <script defer src="{{ '/journal.js' | relative_url }}"></script>
+  {% if page.kind == 'post' %}<script defer src="{{ '/reading.js' | relative_url }}"></script>{% endif %}
 </head>
-<body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="{{ '/' | relative_url }}"><span class="mark" aria-hidden="true"></span>waiterfit</a>
-    <nav aria-label="主要导航">
-      <a href="{{ '/' | relative_url }}" {% if page.kind == 'home' %}aria-current="page"{% endif %}>首页</a>
-      <a href="{{ '/blog/' | relative_url }}" {% if page.kind == 'blog' %}aria-current="page"{% endif %}>博客</a>
-      <a href="https://github.com/waiterfit">GitHub ↗</a>
+<body data-kind="{{ page.kind }}" data-path="{{ page.url | escape }}">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-diag" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.5C22 14 14 19 12 21Z"/></symbol>
+    <symbol id="i-projects" viewBox="0 0 24 24"><path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Zm0-8h20"/></symbol>
+    <symbol id="i-games" viewBox="0 0 24 24"><path d="M8 17H7l-2 2a2.4 2.4 0 0 1-4-2L3 8a4 4 0 0 1 4-3h10a4 4 0 0 1 4 3l2 9a2.4 2.4 0 0 1-4 2l-2-2ZM5 11h5M7.5 8.5v5M15 12h.1M18 10h.1"/></symbol>
+  </svg>
+  {% assign home = '/' | relative_url %}
+  {% assign archive = '/blog/' | relative_url %}
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="wrap top">
+    <a class="brand" href="{{ home }}"><span aria-hidden="true"></span>waiterfit</a>
+    <nav aria-label="主导航">
+      <a href="{{ home }}" {% if page.kind == 'home' %}aria-current="page"{% endif %}>首页</a>
+      <a href="{{ archive }}" {% if page.kind == 'blog' or page.kind == 'post' %}aria-current="page"{% endif %}>博客</a>
+      <a href="{{ '/projects/' | relative_url }}" {% if page.kind == 'projects' %}aria-current="page"{% endif %}>作品集</a>
+      <a href="{{ '/games/' | relative_url }}" {% if page.kind == 'games' %}aria-current="page"{% endif %}>小游戏</a>
     </nav>
+    <div class="tools">
+      <a class="icon-btn" id="find" href="{{ archive }}#search" aria-label="搜索文章" title="搜索文章"><svg aria-hidden="true"><use href="#i-search"/></svg></a>
+      <button hidden class="icon-btn" id="theme" aria-label="切换深色模式"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </div>
   </header>
-  <main>
-  {% if page.kind == 'post' %}
-    <article>
-      <a class="back" href="{{ '/blog/' | relative_url }}">← 全部文章</a>
-      <h1>{{ page.title | escape }}</h1>
-      <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%Y 年 %m 月 %d 日' }}</time>
-      <div class="body">{{ content }}</div>
-    </article>
-  {% else %}
+  <main id="main" class="wrap">
     {% if page.kind == 'home' %}
-    <section class="hero">
-      <div class="hero-intro">
+      <section class="hero">
+        <div class="intro">
+          <h1><span>你好，我是</span>waiterfit<i>.</i></h1>
+          {{ content }}
+          <div class="actions">
+            <a class="primary" href="{{ archive }}">阅读博客 <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="git" href="https://github.com/waiterfit">GitHub <svg aria-hidden="true"><use href="#i-diag"/></svg></a>
+          </div>
+        </div>
+        <div class="landscape" aria-hidden="true"></div>
+      </section>
+      <div class="section-head"><h2>最近文章</h2><a href="{{ archive }}">全部文章 <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    {% elsif page.kind == 'blog' %}
+      <section class="archive">
+        <h1>{{ page.title | escape }}</h1>
+        <div id="filters" hidden>
+          <label class="searchbox">
+            <svg aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="search" type="search" placeholder="搜索标题、正文或标签" aria-label="搜索文章" maxlength="150" autocomplete="off">
+          </label>
+          <div class="choices" role="group" aria-label="文章分类" data-facet="category">
+            <strong>分类</strong><button type="button" data-value="">全部</button>
+            {% for pair in site.categories %}<button type="button" data-value="{{ pair[0] | escape }}">{{ pair[0] | escape }}</button>{% endfor %}
+          </div>
+          <div class="choices" role="group" aria-label="文章标签" data-facet="tag">
+            <strong>标签</strong><button type="button" data-value="">全部</button>
+            {% for pair in site.tags %}<button type="button" data-value="{{ pair[0] | escape }}"># {{ pair[0] | escape }}</button>{% endfor %}
+          </div>
+          <div class="results"><span id="total" role="status"></span><button id="reset" type="button">清除筛选</button></div>
+        </div>
+        <noscript>启用 JavaScript 后可使用搜索和筛选。</noscript>
+      </section>
+    {% elsif page.kind == 'post' %}
+      <article class="story">
+        <a class="back" href="{{ archive }}">← 全部文章</a>
+        <h1>{{ page.title | escape }}</h1>
+        <div class="meta">
+          <time datetime="{{ page.date | date: '%F' }}">{{ page.date | date: '%Y 年 %m 月 %d 日' }}</time>
+          {% for category in page.categories %}<a class="category" href="{{ archive }}?category={{ category | url_encode }}">{{ category | escape }}</a>{% endfor %}
+          {% for tag in page.tags %}<a class="tag" href="{{ archive }}?tag={{ tag | url_encode }}"># {{ tag | escape }}</a>{% endfor %}
+        </div>
+        <div class="prose">{{ content }}</div>
+        <section class="responses" id="responses" hidden aria-labelledby="comments-heading">
+          <div class="section-head">
+            <h2 id="comments-heading">评论 <small id="count"></small></h2>
+            <button id="like" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-heart"/></svg><span>点赞</span></button>
+          </div>
+          <p class="hint">评论和点赞仅保存在这个浏览器里，其他人看不到。</p>
+          <form id="reply">
+            <label for="message" class="sr">评论内容</label>
+            <textarea id="message" rows="3" maxlength="1000" required placeholder="写下你的想法…"></textarea>
+            <div class="submit-line"><span id="notice" role="status"></span><button class="primary" type="submit">保存评论</button></div>
+          </form>
+          <ul id="comments"></ul>
+        </section>
+      </article>
+    {% else %}
+      <section class="empty">
+        <span class="emblem"><svg aria-hidden="true"><use href="#i-{{ page.kind }}"/></svg></span>
         <h1>{{ page.title | escape }}</h1>
         {{ content }}
-        <a class="button" href="{{ '/blog/' | relative_url }}">浏览文章　→</a>
-      </div>
-      <svg viewBox="0 0 400 228" aria-hidden="true" fill="none">
-        <defs><clipPath id="land"><path d="M8 216V190A192 182 0 0 1 392 190V216Z"/></clipPath></defs>
-        <g clip-path="url(#land)">
-          <path fill="var(--mist)" d="M0 0H400V216H0z"/>
-          <circle cx="248" cy="91" r="47" fill="var(--sun)"/>
-          <path d="M0 142Q60 128 121 112T254 123T400 94V230H0Z" fill="var(--ridge)"/>
-          <path d="M0 142Q57 105 174 149T400 142V230H0Z" fill="var(--green)"/>
-          <path d="M0 204Q57 189 134 193T296 160T400 137V230H0Z" fill="var(--ink)"/>
-          <path d="M233 140Q199 148 239 153T234 169Q144 189 198 218H116Q98 193 196 172T224 156T233 140" fill="var(--paper)"/>
-          <g stroke="var(--ink)" stroke-width="2" stroke-linecap="round">
-            <path d="M120 67q8 -1 12 6q4 -8 12 -9M151 50q6 0 9 5q3 -6 9 -6M165 79q5 0 8 4q3 -5 8 -6"/>
-          </g>
-          <path fill="var(--ink)" d="M52 180l14 -54l14 54h-12v16h-4v-16zM79 183l10 -38l10 38h-8v12h-4v-12zM290 162l13 -53l13 53h-11v11h-4v-11zM313 157l9 -34l9 34z"/>
-        </g>
-      </svg>
-    </section>
-    <div class="section-head"><h2>最近更新</h2><a href="{{ '/blog/' | relative_url }}">全部文章 →</a></div>
-    {% else %}
-    <h1 class="archive">{{ page.title | escape }}</h1>
-    {{ content }}
+        <a class="primary" href="{{ archive }}">去读博客 <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </section>
     {% endif %}
-    <ul class="feed">
-      {% for post in site.posts %}
-        <li><a class="entry" href="{{ post.url | relative_url }}">
-          <time datetime="{{ post.date | date: '%Y-%m-%d' }}">{{ post.date | date: '%Y-%m-%d' }}</time>
-          <div><h3>{{ post.title | escape }}</h3>{% if post.summary %}<p>{{ post.summary | escape }}</p>{% endif %}</div>
-          <span aria-hidden="true">↗</span>
-        </a></li>
-        {% if page.kind == 'home' and forloop.index == 3 %}{% break %}{% endif %}
-      {% else %}
-        <li><p>第一篇文章还在写。</p></li>
-      {% endfor %}
-    </ul>
-  {% endif %}
+    {% if page.kind == 'home' or page.kind == 'blog' %}
+      <ul class="feed">
+        {% for post in site.posts %}
+          <li class="entry">
+            <time datetime="{{ post.date | date: '%F' }}">{{ post.date | date: '%Y.%m.%d' }}</time>
+            <div class="excerpt">
+              <h3><a href="{{ post.url | relative_url }}">{{ post.title | escape }} <svg aria-hidden="true"><use href="#i-diag"/></svg></a></h3>
+              {% if post.summary %}<p>{{ post.summary | escape }}</p>{% endif %}
+              <div class="meta">
+                {% for category in post.categories %}<a class="category" data-category="{{ category | escape }}" href="{{ archive }}?category={{ category | url_encode }}">{{ category | escape }}</a>{% endfor %}
+                {% for tag in post.tags %}<a class="tag" data-tag="{{ tag | escape }}" href="{{ archive }}?tag={{ tag | url_encode }}"># {{ tag | escape }}</a>{% endfor %}
+              </div>
+              {% if page.kind == 'blog' %}<span hidden>{{ post.content | strip_html | escape }}</span>{% endif %}
+            </div>
+          </li>
+          {% if page.kind == 'home' and forloop.index == 3 %}{% break %}{% endif %}
+        {% else %}
+          <li>第一篇文章还在写。</li>
+        {% endfor %}
+      </ul>
+      <p id="no-results" hidden>没有找到相关文章。换个关键词，或清除筛选再试试。</p>
+    {% endif %}
   </main>
-  <footer><span>© {{ site.time | date: '%Y' }} waiterfit</span><a href="{{ '/' | relative_url }}">返回首页 ↑</a></footer>
-</div>
+  <footer class="wrap">
+    <span>© {{ site.time | date: '%Y' }} waiterfit</span>
+    <details id="stats" hidden>
+      <summary><svg aria-hidden="true"><use href="#i-eye"/></svg><span id="visits"></span></summary>
+      <div class="stats-panel">
+        <strong>访问统计</strong>
+        <div id="breakdown"></div>
+        <small>仅统计这个浏览器的页面打开次数，刷新也计入。清除网站数据后会重置。</small>
+      </div>
+    </details>
+    <span id="storage-warning" hidden>本地存储不可用，刷新后数据将丢失。</span>
+  </footer>
 </body>
 </html>
