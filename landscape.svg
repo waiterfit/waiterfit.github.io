@@ -1,0 +1,99 @@
+<svg viewBox="0 0 640 400" width="640" height="400" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <style>
+    svg{
+      --sky:oklch(92% .047 179);--haze:oklch(94% .065 85);--sun:oklch(75% .153 49);
+      --distant:oklch(80% .061 174);--far:oklch(71% .07 169);--mid:oklch(56% .079 168);
+      --near:oklch(40% .069 177);--pine:oklch(28% .046 186);--foam:oklch(98% .024 87);
+      --lake:oklch(78% .076 181);--bank:oklch(73% .118 115);--hut:oklch(91% .055 82);
+      --roof:oklch(63% .158 38);--light:oklch(92% .147 91)
+    }
+    #night:target ~ g{
+      --sky:oklch(31% .09 253);--haze:oklch(75% .095 253);--sun:oklch(97% .054 90);
+      --distant:oklch(58% .093 247);--far:oklch(48% .081 237);--mid:oklch(39% .073 230);
+      --near:oklch(29% .05 219);--pine:oklch(16% .029 208);--foam:oklch(88% .032 226);
+      --lake:oklch(53% .103 231);--bank:oklch(43% .078 162);--hut:oklch(55% .065 217);
+      --roof:oklch(43% .087 24)
+    }
+    .stars {display:none}
+    #night:target ~ g .stars {display:block}
+    #night:target ~ g .day {display:none}
+  </style>
+  <defs>
+    <clipPath id="scene"><path d="M12 254C13 184 86 127 169 102C233 82 293 14 400 14C558 14 630 137 630 245C630 340 494 370 355 380C190 391 12 365 12 254Z"/></clipPath>
+    <path id="pine" d="M-2 0v-9l-16 3 10-18-7 3 9-17-5 3L0-63l10 28-5-3 9 17-7-3L18-6 2-9v9Z"/>
+    <g id="group">
+      <use xlink:href="#pine" transform="translate(0 0) scale(.65 .74)"/>
+      <use xlink:href="#pine" transform="translate(16 1) scale(.76 .98)"/>
+      <use xlink:href="#pine" transform="translate(31 5) scale(.6 .78)"/>
+      <use xlink:href="#pine" transform="translate(44 5) scale(.7 .69)"/>
+    </g>
+    <path id="glint" d="M0-6L1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z"/>
+  </defs>
+  <desc>山谷、小屋与湖畔的松树</desc>
+  <g id="night"/>
+  <g clip-path="url(#scene)">
+    <rect width="640" height="400" fill="var(--sky)"/>
+    <path d="M0 159Q228 79 640 138V350H0Z" fill="var(--haze)" opacity=".5"/>
+    <path d="M0 169Q309 125 640 141V350H0Z" fill="var(--haze)" opacity=".8"/>
+    <circle cx="405" cy="117" r="76" opacity=".1" fill="var(--sun)"/>
+    <circle cx="405" cy="117" r="60" opacity=".21" fill="var(--sun)"/>
+    <circle cx="405" cy="117" r="48" fill="var(--sun)"/>
+    <g fill="var(--foam)" class="stars">
+      <use xlink:href="#glint" x="296" y="76"/><use xlink:href="#glint" x="517" y="95"/>
+      <use xlink:href="#glint" x="350" y="47"/><use xlink:href="#glint" x="468" y="38"/>
+      <path stroke="var(--foam)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 29" d="M226 103L477 20M168 152L481 45M350 35L550 98M419 14L549 75"/>
+    </g>
+    <g class="day">
+      <path fill="var(--foam)" d="M98 134h202q-13-13-36-11-14-33-49-11-14-4-23 11-21-7-39 8Zm338-22h158q-7-14-33-12-21-31-52-1-14-6-24 7Z"/>
+      <path d="M224 83q12 0 17 9 6-12 19-14M263 64q8 0 12 6 6-9 13-9M283 91q8-1 12 5 4-8 11-9" fill="none" stroke="var(--near)" stroke-width="3.4" stroke-linecap="round"/>
+    </g>
+    <path d="M0 212L162 135l74 36 60-45 66 43 30-17 16 12 99-61 48 38 90-27v173H0Z" fill="var(--distant)"/>
+    <path d="M232 174l64-48 39 26-31-11-5 5-9-6Z M449 139l58-36 32 26-28-10-9 10-7-6Z" fill="var(--foam)" opacity=".75"/>
+    <path d="M0 187l90-55 67 39 31-13 104 48 46-25 51 9 64-27 27 5 76-39 84 12v155H0Z" fill="var(--far)"/>
+    <path d="M0 156q84 1 195 37t196 26q74-5 123-27t126-31v120H0Z" fill="var(--mid)"/>
+    <path d="M0 237Q291 243 640 232v168H0Z" fill="var(--lake)"/>
+    <path d="M110 238h362l-81 6 52 4-74 6 52 4-117 6 54-6-56-3 88-7-51-4Z" fill="var(--foam)" opacity=".81"/>
+    <path stroke="var(--foam)" stroke-linecap="round" stroke-width="2.2" d="M286 270h64m13-2h15m-109-20h35m-69 13h24m44 22h46m-85 10h28m102-53h105"/>
+    <g fill="var(--near)">
+      <path d="M0 186Q165 193 307 243Q207 240 100 257L0 270ZM640 163Q574 190 524 217T406 251L640 275Z"/>
+      <use xlink:href="#group" transform="translate(146 218) scale(.57)"/><use xlink:href="#group" transform="translate(178 225) scale(.45)"/>
+      <use xlink:href="#group" transform="translate(210 233) scale(.39)"/><use xlink:href="#group" transform="translate(235 236) scale(.27)"/>
+      <use xlink:href="#group" transform="translate(480 231) scale(.49)"/><use xlink:href="#group" transform="translate(502 225) scale(.7)"/>
+      <use xlink:href="#group" transform="translate(451 240) scale(.33)"/>
+    </g>
+    <path d="M650 225Q536 221 422 257T164 330L0 400H650Z" fill="var(--bank)"/>
+    <path d="M396 302Q465 294 544 273L483 257 454 262q48 7 18 12t-76 28Z" fill="var(--haze)"/>
+    <g fill="var(--near)">
+      <use xlink:href="#group" transform="translate(523 235) scale(1.15 1.4)"/>
+      <use xlink:href="#group" transform="translate(309 310) scale(.69 .9)"/>
+      <use xlink:href="#pine" transform="translate(367 296) scale(.85)"/>
+    </g>
+    <g transform="translate(402 196)">
+      <path d="M-3 35 25 3l31 33v32l-59 6Z" fill="var(--hut)"/>
+      <path d="m56 36 59-4v29l-59 7Z" fill="var(--pine)"/>
+      <path fill="var(--roof)" d="m24 1 62-4 39 35-69 7Z"/>
+      <path d="M-8 39 24 2l32 36 69-6" fill="none" stroke="var(--pine)" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M18 71V45h14v25M5 31h40v3H5Z" fill="var(--near)"/>
+      <path d="M39 44h10v13H39ZM2 44h10v13H2ZM20 20h8v7h-8ZM65 44h11v12H65Zm21-2h11v12H86Z" fill="var(--light)"/>
+      <path d="M73 10V-9h11v30Z" fill="var(--near)"/>
+      <path d="M79-16q-6-6 2-10t0-11" stroke="var(--foam)" opacity=".78" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </g>
+    <path fill="var(--near)" d="M-5 230Q80 223 204 291T423 314Q538 294 640 218V400H-5Z"/>
+    <g fill="var(--pine)">
+      <path d="M0 238Q133 254 205 309T392 354Q546 308 640 252V410H0Z"/>
+      <use xlink:href="#group" transform="translate(10 255) scale(1.6 1.65)"/>
+      <use xlink:href="#pine" transform="translate(108 292) scale(1.8 2.3)"/>
+      <use xlink:href="#group" transform="translate(146 319) scale(1.2 1.46)"/>
+      <use xlink:href="#group" transform="translate(230 352) scale(.97 1.26)"/>
+      <use xlink:href="#pine" transform="translate(566 302) scale(2.05 2.67)"/>
+      <use xlink:href="#pine" transform="translate(614 280) scale(2.2 2.3)"/>
+      <use xlink:href="#group" transform="translate(476 346) scale(1.54 1.45)"/>
+      <use xlink:href="#group" transform="translate(410 360) scale(.93 1.04)"/>
+    </g>
+    <g class="stars" fill="var(--light)">
+      <circle cx="151" cy="316" r="2.6"/><circle cx="169" cy="296" r="1.7"/>
+      <circle cx="298" cy="332" r="2"/><circle cx="482" cy="321" r="2.3"/>
+      <circle cx="563" cy="272" r="2.4"/><circle cx="575" cy="257" r="1.5"/>
+    </g>
+  </g>
+</svg>
