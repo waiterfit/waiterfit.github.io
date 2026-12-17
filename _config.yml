@@ -1,0 +1,14 @@
+title: "waiterfit 的个人博客"
+lang: zh-CN
+url: "https://waiterfit.github.io"
+baseurl: ""
+timezone: Asia/Shanghai
+permalink: /blog/:year/:month/:day/:title/
+markdown: kramdown
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: default
+      kind: post
