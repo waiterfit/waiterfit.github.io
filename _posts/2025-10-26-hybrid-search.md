@@ -56,10 +56,13 @@ B 在两边分别排第一和第二，得到 1/3 加 1/4，约 0.583。C 得到 
 from collections import defaultdict
 
 def fuse(lists, k=2):
+    # 新卡片从零分开始，k 省略时取 2
     scores = defaultdict(float)
     for ranking in lists:
+        # 每路先去重，再从第 1 名开始编号
         for rank, key in enumerate(dict.fromkeys(ranking), 1):
             scores[key] += 1 / (k + rank)
+    # 负号让高分排在前面，同分时按编号升序
     return sorted(scores, key=lambda x: (-scores[x], x))
 
 assert fuse(["BC", "ABC"]) == ["B", "C", "A"]

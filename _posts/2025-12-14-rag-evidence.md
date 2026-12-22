@@ -67,7 +67,9 @@ support = {"a": {"预约限制"}, "b": set(),
 def evaluate(keys):
     seen = set()
     for key in keys:
+        # 合并证据集合，同一个结论只算一次
         seen.update(support[key])
+    # 交集用来算覆盖率，差集列出缺少的证据
     return len(gold & seen) / len(gold), gold - seen
 
 assert evaluate("abc") == (0.5, {"闭馆地点"})

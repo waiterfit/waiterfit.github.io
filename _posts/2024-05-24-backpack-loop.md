@@ -67,9 +67,12 @@ lesson: 2
 
 ~~~python
 def pack(items, capacity):
+    # 下标是容量，值是这个容量下能拿到的最大收益
     dp = [0] * (capacity + 1)
     for weight, value in items:
+        # 从大到小更新，避免同一件物品被选两次
         for c in range(capacity, weight - 1, -1):
+            # 比较不拿当前物品和拿它之后的总收益
             dp[c] = max(dp[c], dp[c - weight] + value)
     return dp[capacity]
 
@@ -88,6 +91,7 @@ assert pack([(2, 3), (2, 3)], 4) == 6
 如果先挑单个收益最高的 A，剩下两小时什么都做不了。按每小时收益挑，A 的 1.75 也比另外两个的约 1.67 高。可把 B 和 C 排在一起能得到 10。
 
 ~~~python
+# 每对数字依次表示耗时和收益
 jobs = [(4, 7), (3, 5), (3, 5)]
 assert pack(jobs, 6) == 10
 assert pack(jobs, 5) == 7

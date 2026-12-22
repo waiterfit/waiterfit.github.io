@@ -60,7 +60,9 @@ clauses = {
 }
 
 def expand(hits):
+    # 只取父条款编号，按首次出现的顺序去重
     keys = dict.fromkeys(key for key, pos in hits)
+    # 按原文顺序拼回整条规则，包括例外
     return ["".join(clauses[key]) for key in keys]
 
 hits = [("v1/续借", 1), ("v1/续借", 0)]

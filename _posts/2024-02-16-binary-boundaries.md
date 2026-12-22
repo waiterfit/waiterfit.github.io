@@ -39,26 +39,78 @@ lesson: 1
 
 排在所有 4 前面，新来的 4 应该站在下标 1。排在所有 4 后面，它应该站在下标 4。两处位置之间恰好有三个位置，对应原来的三个 4。
 
-我把两个问题合成了一个函数。默认找第一个大于等于目标的位置，打开 `after` 就找第一个严格大于目标的位置。
+## 先把函数的括号读懂
+
+我把两个问题合成了一个函数。先用三行代码把第三个参数单独拎出来，看看 Python 怎么给它填值。
+
+~~~python
+def show_mode(after=False):
+    # 打印这一次调用里，after 实际拿到的值
+    print(after)
+
+show_mode()            # False，没传值，用默认值
+show_mode(True)        # True，按位置传值
+show_mode(after=True)  # True，点名给 after 传值
+show_mode()            # False，上一行不会修改默认值
+~~~
+
+`def` 那一行在定义函数，`after=False` 的意思是「如果调用者省略了 after，就用 False」。调用时写 `after=True`，意思是「这次请用 True」。布尔值的拼写是 `True` 和 `False`，首字母大写。
+
+换回 `def boundary(a, x, after=False)`，前两个参数没有默认值，调用时必须提供。第一个接收升序排列的列表，第二个接收要查的数，第三个决定遇到相等的数时，要不要越过它。
+
+- `boundary(a, 4)` 等价于 `boundary(a, 4, after=False)`。停在第一个大于等于 4 的位置。
+- `boundary(a, 4, True)` 等价于 `boundary(a, 4, after=True)`。越过所有 4，停在第一个大于 4 的位置。
+
+`after` 是我给参数起的名字。它之所以能改变查找方向，是因为下面的条件明确用到了它。
+
+## 先找中间，再决定哪半边不用看
 
 ~~~python
 def boundary(a, x, after=False):
+    # 可能的插入位置从 0 到 len(a)，包括末尾空位
     lo, hi = 0, len(a)
+
+    # 两端重合时，只剩一个可能的位置
     while lo < hi:
+        # // 是向下取整除法，例如 5 // 2 得到 2
         mid = (lo + hi) // 2
+
+        # 小于目标一定跳过。相等时，只有找右边界才跳过
         if a[mid] < x or (after and a[mid] == x):
-            lo = mid + 1
+            lo = mid + 1  # 中间和它左边的数都可以跳过
         else:
-            hi = mid
-    return lo
+            hi = mid      # mid 可能正是答案，保留这个位置
+
+    return lo  # 返回插入下标，不是该下标上的值
+
 
 a = [1, 4, 4, 4, 9]
-assert boundary(a, 4, True) - boundary(a, 4) == 3
+left = boundary(a, 4)               # 1，第一个 4 的下标
+right = boundary(a, 4, after=True)  # 4，最后一个 4 后面的位置
+count = right - left                # 下标 1、2、3，一共三个
+print(left, right, count)           # 输出 1 4 3
+assert count == 3                   # 验证结果，正确时不额外输出
 ~~~
 
-## 等号决定往哪边走
+原来写成一行的 `assert boundary(a, 4, True) - boundary(a, 4) == 3`，就是先算右边界，再减去左边界，最后检查差是不是 3。这里的 `=` 给变量赋值，`==` 比较两边是否相等。
 
-第一次看到下标 2 的 4，找左边界时要保留它成为答案的可能，所以让 `hi = 2`。找右边界时可以确定它太靠左，直接让 `lo = 3`。之后每一轮都遵守同一个约定，左端之前的数都该跳过，右端及以后的数都不用再查。
+## 最绕的条件，只看相等的那一轮
+
+`or` 表示两边有一边成立就行，`and` 要求两边都成立。第一轮 `mid = 2`，所以 `a[mid]` 和目标都是 4。把数字代入，原条件就成了 `4 < 4 or (after and 4 == 4)`。前半句为假，后面的相等判断为真，整个条件就取决于 `after`。
+
+**找左边界，after 为 False**
+
+1. 从 lo = 0、hi = 5 开始。mid = 2，看到 4，左边可能还有 4，令 hi = 2。
+2. 现在 lo = 0、hi = 2。mid = 1，仍是 4，令 hi = 1。
+3. 现在 lo = 0、hi = 1。mid = 0，看到 1，小于 4，令 lo = 1。两端重合，返回 1。
+
+**找右边界，after 为 True**
+
+1. 重新从 lo = 0、hi = 5 开始。mid = 2，看到 4，这次要跳过它，令 lo = 3。
+2. 现在 lo = 3、hi = 5。mid = 4，看到 9，令 hi = 4。
+3. 现在 lo = 3、hi = 4。mid = 3，看到 4，令 lo = 4。两端重合，返回 4。
+
+为什么一开始可以写 `hi = 5`？五个元素只有下标 0 到 4，但最后一个元素后面还可以插入。只要 lo 小于 hi，向下取整得到的 mid 就一定小于 hi，所以循环里不会访问 `a[5]`。
 
 把目标换成 6，两次都会停在 9 前面，下标同为 4，相减正好是零。再换成 10，两个结果都是 5。这里的 5 可以作为插入位置，却不能拿去访问数组。
 
@@ -70,8 +122,10 @@ assert boundary(a, 4, True) - boundary(a, 4) == 3
 
 ~~~python
 def count_window(times, start, stop):
+    # 空窗口和反向窗口都没有事件
     if start >= stop:
         return 0
+    # 起点算在内，终点不算，所以两端都找左边界
     return boundary(times, stop) - boundary(times, start)
 
 assert count_window(a, 4, 9) == 3

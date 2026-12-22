@@ -57,16 +57,19 @@ lesson: 11
 tickets = {}
 
 def submit(key, room, lose_response=False):
+    # 同一编号换了房间，需要重新确认
     if key in tickets and tickets[key][0] != room:
         raise ValueError("同一编号的内容已变化")
+    # 只有第一次请求才创建工单
     if key not in tickets:
         tickets[key] = (room, len(tickets) + 1)
+    # 默认不丢响应，传入 True 时模拟保存后超时
     if lose_response:
         raise TimeoutError()
     return tickets[key][1]
 
 try:
-    submit("repair-42", "301", True)
+    submit("repair-42", "301", lose_response=True)
 except TimeoutError:
     pass
 
@@ -86,6 +89,7 @@ assert len(tickets) == 1
 
 ~~~python
 try:
+    # 复用旧编号却改了房号，应该触发异常
     submit("repair-42", "302")
 except ValueError:
     assert tickets["repair-42"] == ("301", 1)

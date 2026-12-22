@@ -51,10 +51,12 @@ lesson: 4
 
 ~~~python
 def convert(row, page, row_no):
+    # 按原表列顺序拆开一行，避免混淆册数和天数
     reader, books, days = row
     if not reader or not books.isdecimal() or not days.isdecimal():
         raise ValueError("回原表复核")
     return {
+        # 保存原文位置，方便核对提取结果
         "source": ("借阅手册", "v1", page, row_no),
         "limit": int(books), "days": int(days),
         "text": f"{reader}最多借{books}册，借期{days}天。"

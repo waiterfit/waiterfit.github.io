@@ -8,6 +8,8 @@ lesson: 9
 
 把这行小票文字交给模型抽取：咖啡豆，单价 38 元，数量 2，实付 76 元。
 
+下面三个字段依次是单价（分）、数量和实付（分）。JSON 本身不支持注释，所以把说明写在这里。
+
 ~~~json
 {"unit_fen": 3800, "qty": 2, "paid_fen": 76000}
 ~~~
@@ -42,8 +44,10 @@ lesson: 9
 def check(receipt):
     for key in ("unit_fen", "qty", "paid_fen"):
         value = receipt.get(key)
+        # 拒绝缺失值、布尔值和非正整数
         if type(value) is not int or value <= 0:
             return "请复核字段 " + key
+    # 单价和实付都用分计算，避免单位混用
     if receipt["unit_fen"] * receipt["qty"] != receipt["paid_fen"]:
         return "请复核单价、数量和实付"
     return "算术一致"
@@ -65,9 +69,12 @@ def check(receipt):
 import re
 
 def to_fen(raw):
+    # 只允许整数或一到两位小数，异常格式交给人复核
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", raw):
         raise ValueError("金额格式待复核")
+    # 按小数点拆开，没有小数点时 cents 是空字符串
     yuan, _, cents = raw.partition(".")
+    # 小数部分右侧补零，例如 5 角写成 50 分
     return int(yuan) * 100 + int(cents.ljust(2, "0"))
 
 assert to_fen("76") == 7600

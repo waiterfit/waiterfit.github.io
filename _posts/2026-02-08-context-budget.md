@@ -41,10 +41,12 @@ token 是模型编码文本时用的单位。中文字符、标点、英文缩�
 def select(rows, budget):
     picked, covered = [], set()
     for key, topic, cost in rows:
+        # 跳过已经覆盖的主题和装不下的材料
         if topic in covered or cost > budget:
             continue
         picked.append(key)
         covered.add(topic)
+        # 只为实际选中的材料扣除预算
         budget -= cost
     return picked, budget
 

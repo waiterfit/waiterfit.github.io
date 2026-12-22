@@ -64,8 +64,11 @@ lesson: 12
 ~~~python
 old = {"问答": False, "小票": True, "问数": True, "工单": True}
 new = {"问答": True, "小票": True, "问数": True, "工单": False}
+# 先确认两次跑的是同一批题
 assert old.keys() == new.keys()
+# 旧版失败、新版通过的题
 fixed = [k for k in old if not old[k] and new[k]]
+# 旧版通过、新版失败的题
 broken = [k for k in old if old[k] and not new[k]]
 assert sum(old.values()) == sum(new.values()) == 3
 assert fixed == ["问答"] and broken == ["工单"]

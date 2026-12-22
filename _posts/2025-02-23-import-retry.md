@@ -18,9 +18,11 @@ lesson: 3
 pages = {}
 def ingest(doc, version, rows):
     for number, text in rows:
+        # 用文档、版本和页码作为同一个键，重试时覆盖旧值
         pages[doc, version, number] = text
 
 rows = [(1, "总则"), (2, "借期"), (3, "例外")]
+# 第一次只写前两页，模拟中断
 ingest("手册", "v1", rows[:2])
 ingest("手册", "v1", rows)
 assert len(pages) == 3
@@ -72,9 +74,11 @@ INSERT INTO staging VALUES
   ('手册','v1',1), ('手册','v1',2),
   ('手册','v1',1), ('手册','v1',2), ('手册','v1',3);
 
+-- 每组对应一页，统计这页实际写了几次
 SELECT doc, ver, page_no, count(*) AS copies
 FROM staging
 GROUP BY doc, ver, page_no
+-- 分组以后只保留重复的页
 HAVING count(*) > 1
 ORDER BY page_no;
 ~~~
