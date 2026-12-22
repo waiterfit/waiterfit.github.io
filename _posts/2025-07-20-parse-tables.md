@@ -1,0 +1,74 @@
+---
+title: "把借阅表拆成纯文本，那个「30」还剩什么意义？"
+categories: [RAG]
+tags: [知识库, 文档解析]
+summary: "从一张两行表格开始，给每个数字补回表头、单位、适用对象和出处。"
+lesson: 4
+---
+
+把文件导入流程理顺后，我想把图书馆的借阅手册做成一个能回答问题的小知识库。RAG 可以拆成两件事理解：先从资料里检索证据，再让模型依据证据组织回答。我先把模型放到一边，看看第一步交出去的材料够不够用。
+
+读者问「校外读者能借几天？」我手上的模拟手册第 7 页有张表，第一行是校内读者，能借 10 册、30 天。第二行是校外读者，能借 3 册、14 天。
+
+<figure class="lesson-chart">
+<svg viewBox="0 0 600 251" role="img" aria-label="读表时把行标题、列标题和单位一起带走。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="600" height="251" rx="7" fill="var(--panel)"/>
+<rect x="22" y="17" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="112" y="45" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">对象</text>
+<rect x="210" y="17" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="300" y="45" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">上限（册）</text>
+<rect x="398" y="17" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="488" y="45" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">借期（天）</text>
+<rect x="22" y="68" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="112" y="96" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">校内</text>
+<rect x="210" y="68" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="300" y="96" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">10</text>
+<rect x="398" y="68" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="488" y="96" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">30</text>
+<rect x="22" y="119" width="180" height="42" rx="7" fill="var(--brand)"/>
+<text x="112" y="147" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">校外</text>
+<rect x="210" y="119" width="180" height="42" rx="7" fill="var(--tint)"/>
+<text x="300" y="147" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">3</text>
+<rect x="398" y="119" width="180" height="42" rx="7" fill="var(--brand)"/>
+<text x="488" y="147" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">14</text>
+<path d="M110 162 L205 195" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<path d="M490 162 L395 195" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<rect x="95" y="195" width="410" height="42" rx="7" fill="var(--brand)"/>
+<text x="300" y="223" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">校外读者最多借 3 册，借期 14 天</text>
+</svg>
+<figcaption>图 4 · 读表时把行标题、列标题和单位一起带走。</figcaption>
+</figure>
+
+## 拿掉格子，试着把表读回来
+
+假设提取程序按列读出「校内 校外 10 3 30 14」，另一个程序按行读出「校内 10 30 校外 3 14」。两份结果都一个数字没少，第一份却很容易把校外和 10 连在一起。第二份稍好，可如果表头留在上一页，3 到底指天数还是册数？
+
+我给自己定了一个验收办法。随机抽走一行，交给一个看不到原表的人。只凭这一行，能否答出谁、什么指标、多少、单位是什么？如果不能，先别急着算向量。
+
+## 留两份表示，各做一件事
+
+结构化的行方便程序校验和计算，带语义的句子方便检索。两份表示共用同一个来源定位。下面假定表头和单元格已经正确配对，演示从这一刻开始怎么处理。
+
+~~~python
+def convert(row, page, row_no):
+    reader, books, days = row
+    if not reader or not books.isdecimal() or not days.isdecimal():
+        raise ValueError("回原表复核")
+    return {
+        "source": ("借阅手册", "v1", page, row_no),
+        "limit": int(books), "days": int(days),
+        "text": f"{reader}最多借{books}册，借期{days}天。"
+    }
+
+item = convert(("校外读者", "3", "14"), 7, 2)
+assert item["days"] == 14
+assert item["text"] == "校外读者最多借3册，借期14天。"
+~~~
+
+这里的行号按数据行从 1 开始。版本也放进定位里，因为下一版手册可能把整张表移到第 8 页。真实 PDF 如果能拿到单元格坐标，我还会保留原页区域，方便读者点回去核对。
+
+## 一个故意能通过校验的错误
+
+把输入改成「校外读者、14、3」，程序照样通过。全是合法数字，意义却反了。于是验收时要再加一层：固定几行人工对照样本，逐字段比对，尤其覆盖跨页后第一行、合并单元格下面的一行和带脚注的最后一行。
+
+再想一个例外。若表下写着「以上借期不含特藏书」，转成句子时也该保留这条限制。表格能读对了，下一道题就变成怎样让条件和正文始终一起出现。

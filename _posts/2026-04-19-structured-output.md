@@ -3,6 +3,7 @@ title: "模型返回了合法 JSON，金额却多了一个零"
 categories: [大模型应用]
 tags: [结构化输出, 数据校验]
 summary: "拿一张示例小票做三次检查，看看哪些错误能被程序发现。"
+lesson: 9
 ---
 
 把这行小票文字交给模型抽取：咖啡豆，单价 38 元，数量 2，实付 76 元。
@@ -12,6 +13,26 @@ summary: "拿一张示例小票做三次检查，看看哪些错误能被程序�
 ~~~
 
 字段齐全，金额用分表示，三个值都是正整数。可把最后一个数换回元，就会发现两包咖啡豆花了 760 元。
+
+<figure class="lesson-chart">
+<svg viewBox="0 0 600 251" role="img" aria-label="抽取值和独立计算的实付相差十倍。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="600" height="251" rx="7" fill="var(--panel)"/>
+<text x="300" y="39" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">小票原文 · 38 元 × 2，实付 76 元</text>
+<rect x="20" y="64" width="156" height="42" rx="7" fill="var(--tint)"/>
+<text x="98" y="92" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">3800 分</text>
+<text x="192" y="92" fill="var(--brand)" text-anchor="middle" font-size="24" font-weight="600">→</text>
+<rect x="208" y="64" width="156" height="42" rx="7" fill="var(--tint)"/>
+<text x="286" y="92" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">数量 2</text>
+<text x="380" y="92" fill="var(--brand)" text-anchor="middle" font-size="24" font-weight="600">→</text>
+<rect x="396" y="64" width="156" height="42" rx="7" fill="var(--brand)"/>
+<text x="474" y="92" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">7600 分</text>
+
+<text x="300" y="144" fill="var(--ink)" text-anchor="middle" font-size="27" font-weight="600">≠</text>
+<rect x="107" y="161" width="386" height="42" rx="7" fill="var(--brand)"/>
+<text x="300" y="189" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">抽取值 76000 分 · 需复核</text>
+</svg>
+<figcaption>图 9 · 抽取值和独立计算的实付相差十倍。</figcaption>
+</figure>
 
 ## 先约定这张票怎么算
 
@@ -36,4 +57,28 @@ def check(receipt):
 
 如果输入来自 OCR，文字本身也可能错。这时保留原图位置就很有用。最后再给测试集加一张「满 70 减 10」的小票：它应该转去处理优惠的流程，不能被上面的等式误判为抽取失败。
 
-同主题阅读 · [提交工单超时了，还能再点一次吗？]({% post_url 2026-09-12-tool-timeout %})
+## 怎样避免把小数点再弄错一次
+
+如果原文写的是 76.00 元，我希望转换结果始终是整数分。这里先限定只接收非负、最多两位小数的普通金额文本。遇到三位小数、货币符号或模糊字符，进入复核，不在这一步擅自舍入。
+
+~~~python
+import re
+
+def to_fen(raw):
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", raw):
+        raise ValueError("金额格式待复核")
+    yuan, _, cents = raw.partition(".")
+    return int(yuan) * 100 + int(cents.ljust(2, "0"))
+
+assert to_fen("76") == 7600
+assert to_fen("76.0") == 7600
+assert to_fen("0.09") == 9
+~~~
+
+我喜欢用 0.09 做测试，因为把小数部分先转成数字再补零，很容易把 09 当成 9 角。这里先在字符串右边补齐两位，再转成整数。转换器允许零，前面那张只接受正金额的示例小票仍然可以在业务层拒绝零。
+
+## 给失败安排一个明确去处
+
+一张票如果连结构都没返回完整，先留在待解析队列。如果只是实付金额和原文对不上，复核页面就把对应区域和候选值摆在一起。若识别到优惠券，交给支持折扣的校验逻辑。把这些情况混成一个「解析失败」会让人反复重传同一张清楚的票。
+
+我会额外留一张同时印着「应付 76.00」和「实付 66.00」的样本。两个数字都能在原文找到，只有标签和数值一起定位，才知道抽取的是哪一项。

@@ -1,0 +1,82 @@
+---
+title: "换了提示词，怎么知道旧问题有没有被改坏？"
+categories: [大模型应用]
+tags: [评测, 回归测试]
+summary: "把漏答、金额翻倍和重复建单变成可重放的测试，追踪平均分背后的退步。"
+lesson: 12
+---
+
+问答、抽取、查数、建单都能跑了。现在想把提示词缩短一点。新版本回答看起来更利落，拿几道熟悉的问题随手试试，好像可以上线。可我最担心的恰好是没被抽到的那一道。
+
+我决定把前面踩过的坑整理成一套小考卷。每题都要能回答两个问题：怎样复现，怎样判断它又坏了。
+
+## 先定四条能检查的结果
+
+- 图书馆问答给出已预约、闭馆两个条件。答案要同时包含不可续借和东门还书箱，并且两处引用都能支撑对应结论。
+- 小票抽取输入单价 38 元、数量 2、实付 76 元，输出的实付必须等于 7600 分。
+- 问数样本有两张订单、三条图书明细，结果应为 150 元。另加同价订单，再算一遍应为 250 元。
+- 工单服务用模拟实现，第一次成功后丢掉响应，重复请求最终只能查到一张单。
+
+这里不比较整段回答的字面一致性。「东门有还书箱」和「请投到东门还书箱」可以都算对。金额和建单次数却不允许靠语气判断。
+
+<figure class="lesson-chart">
+<svg viewBox="0 0 600 251" role="img" aria-label="两次通过率相同，失败的用例却变了。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="600" height="251" rx="7" fill="var(--panel)"/>
+<rect x="22" y="16" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="74.4" y="44" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">版本</text>
+<rect x="134.8" y="16" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="187.20000000000002" y="44" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">问答</text>
+<rect x="247.6" y="16" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="300" y="44" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">小票</text>
+<rect x="360.4" y="16" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="412.79999999999995" y="44" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">问数</text>
+<rect x="473.2" y="16" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="525.6" y="44" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">工单</text>
+<rect x="22" y="73" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="74.4" y="101" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">旧版</text>
+<rect x="134.8" y="73" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="187.20000000000002" y="101" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">失败</text>
+<rect x="247.6" y="73" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="300" y="101" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="360.4" y="73" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="412.79999999999995" y="101" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="473.2" y="73" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="525.6" y="101" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="22" y="130" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="74.4" y="158" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">新版</text>
+<rect x="134.8" y="130" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="187.20000000000002" y="158" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="247.6" y="130" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="300" y="158" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="360.4" y="130" width="104.8" height="42" rx="7" fill="var(--brand)"/>
+<text x="412.79999999999995" y="158" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">通过</text>
+<rect x="473.2" y="130" width="104.8" height="42" rx="7" fill="var(--tint)"/>
+<text x="525.6" y="158" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">失败</text>
+<text x="300" y="218" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">同为 3 / 4，工单用例从通过变成失败</text>
+</svg>
+<figcaption>图 12 · 两次通过率相同，失败的用例却变了。</figcaption>
+</figure>
+
+## 两版同分也值得停下来
+
+下面用两组手工构造的通过记录演示报告怎么读。真实运行时，这些布尔值应该由检查器或人工复核给出。
+
+~~~python
+old = {"问答": False, "小票": True, "问数": True, "工单": True}
+new = {"问答": True, "小票": True, "问数": True, "工单": False}
+assert old.keys() == new.keys()
+fixed = [k for k in old if not old[k] and new[k]]
+broken = [k for k in old if old[k] and not new[k]]
+assert sum(old.values()) == sum(new.values()) == 3
+assert fixed == ["问答"] and broken == ["工单"]
+~~~
+
+两版都是 75%，可新版本拿一次重复建单换回了一次完整回答。对这个例子，我会先暂停写入功能的更新，查清楚第二次请求有没有沿用原操作编号。纯阅读的问答改动能否独立上线，取决于两条链路能不能分开部署。
+
+## 失败记录里要留下什么
+
+我会给每次运行保存用例编号、资料版本、模型和提示版本、选中的证据编号、脱敏后的工具参数和最终判定。若同一道题偶尔才错，就在固定输入下多跑几次，逐次记结果。一次恰好答对说明不了波动范围。
+
+四题只够做冒烟检查。接下来每次发现新问题，先把它缩到能复现的最小样本，确认旧版本确实会失败，再把修复和测试一起留下。另留一批不参与日常调参的题，定期检验有没有只学会这张考卷。
+
+从最初用重复值测试二分查找，到现在给整个服务安排一次丢包，我发现最好用的学习笔记往往可以写成同一句话：改动哪一个输入，最容易让眼前这个看起来正确的答案露出破绽？

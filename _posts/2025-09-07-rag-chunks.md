@@ -3,6 +3,7 @@ title: "RAG 切块时，别把「除外」留在下一段"
 categories: [RAG]
 tags: [知识库, 文档切块]
 summary: "用两句虚构的借阅规则，检查检索结果有没有丢掉例外条件。"
+lesson: 5
 ---
 
 假设图书馆的借阅手册里写了两句话。
@@ -21,6 +22,24 @@ summary: "用两句虚构的借阅规则，检查检索结果有没有丢掉例�
 
 这个测试还有个用处。如果解析后的纯文本里已经没有第二句，再调切块长度也找不回来。先看原始页面，再看解析文本，最后看检索片段，能很快找到信息消失的那一步。
 
+<figure class="lesson-chart">
+<svg viewBox="0 0 600 251" role="img" aria-label="只命中例外条件时，沿父编号找回完整规则。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="600" height="251" rx="7" fill="var(--panel)"/>
+<rect x="132" y="18" width="336" height="42" rx="7" fill="var(--brand)"/>
+<text x="300" y="46" fill="var(--on-brand)" text-anchor="middle" font-size="20" font-weight="600">续借条款 · 完整上下文</text>
+<path d="M300 61 L151 110" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<path d="M300 61 L449 110" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<rect x="20" y="110" width="264" height="42" rx="7" fill="var(--tint)"/>
+<text x="152" y="138" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">普通图书可续借一次</text>
+<rect x="316" y="110" width="264" height="42" rx="7" fill="var(--tint)"/>
+<text x="448" y="138" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">已被预约的图书除外</text>
+<path d="M448 154 L448 190" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<text x="449" y="218" fill="var(--brand)" text-anchor="middle" font-size="20" font-weight="600">命中子句</text>
+<text x="150" y="218" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">沿父编号取回整条</text>
+</svg>
+<figcaption>图 5 · 只命中例外条件时，沿父编号找回完整规则。</figcaption>
+</figure>
+
 ## 给例外条件找个归属
 
 对这份手册，我会先按「借阅 → 续借」这样的标题路径分组，把规则和紧随其后的例外放在一起。若整个章节太长，可以检索短段落，命中后再按段落编号取回所属条款，连同标题一起交给模型。
@@ -29,4 +48,30 @@ summary: "用两句虚构的借阅规则，检查检索结果有没有丢掉例�
 
 前一个应该答一次，后一个应该说明材料不足。三个问题一起看，才能知道修复有没有把适用范围也改掉。
 
-同主题阅读 · [检索命中了，答案为什么还少半句？]({% post_url 2025-12-14-rag-evidence %})
+## 做一次最小的父子块实验
+
+假定解析已经保留条款编号。检索时可以让每个短句独立参与匹配，拼接上下文时再按父编号找完整条款。一个容易忽略的细节是两个子句可能同时命中，这时不必重复拼两遍。
+
+~~~python
+clauses = {
+    "v1/续借": ["普通图书到期前可在线续借一次。",
+                "已被其他读者预约的图书除外。"],
+    "v1/电子书": ["电子书到期自动归还。"]
+}
+
+def expand(hits):
+    keys = dict.fromkeys(key for key, pos in hits)
+    return ["".join(clauses[key]) for key in keys]
+
+hits = [("v1/续借", 1), ("v1/续借", 0)]
+assert len(expand(hits)) == 1
+assert "除外" in expand(hits[:1])[0]
+~~~
+
+这个小实验绕过了向量检索，直接喂给程序两次命中结果。这样就算线上更换了模型，也能单独验证「只命中后半句时，能不能取回前半句」。真实系统取父块时还要沿用当前读者可见的资料范围和版本，不能因为扩大上下文读到别的资料。
+
+## 固定重叠能不能解决
+
+如果第二句刚好只有十几个字，给相邻片段留一小段重叠往往就能奏效。现在往一般规则和例外之间插入一段很长的操作步骤，再看重叠区。只要步骤足够长，前半句就又掉出去了。
+
+我的取舍是先按标题、编号、列表层级找自然边界，再给过长的条款做细分。验收时分别记录完整条款找回率、重复字符量和拼接后的总长度。只看命中率，很容易把每一条都扩成整本手册。

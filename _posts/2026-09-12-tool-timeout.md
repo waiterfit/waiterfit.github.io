@@ -3,11 +3,35 @@ title: "提交工单超时了，还能再点一次吗？"
 categories: [大模型应用]
 tags: [工具调用, 幂等]
 summary: "拆开一次丢失的响应，看看怎样让重试继续处理同一张工单。"
+lesson: 11
 ---
 
 让助手提交一张「会议室投影仪无法开机」的工单。等了十秒，页面显示超时。再点一次提交，维修人员会收到几张单？
 
 有两种过程在页面上看起来一模一样。请求可能根本没到工单系统，也可能工单已经创建，只有返回单号的那条消息丢了。超时能告诉我的只有一件事：目前还没有拿到结果。
+
+<figure class="lesson-chart">
+<svg viewBox="0 0 600 251" role="img" aria-label="响应丢失后沿用同一编号，取回已经创建的工单。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="600" height="251" rx="7" fill="var(--panel)"/>
+<text x="98" y="36" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">客户端</text>
+<text x="500" y="36" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">工单服务</text>
+<path d="M98 48 L98 223" stroke="var(--brand)" stroke-width="3" fill="none"/>
+<path d="M500 48 L500 223" stroke="var(--brand)" stroke-width="3" fill="none"/>
+<path d="M98 85 L500 85" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<text x="488" y="82" fill="var(--brand)" text-anchor="middle" font-size="29" font-weight="600">›</text>
+<text x="300" y="78" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">提交 repair-42</text>
+<path d="M98 128 L500 128" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<text x="110" y="125" fill="var(--brand)" text-anchor="middle" font-size="29" font-weight="600">‹</text>
+<text x="300" y="121" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">响应丢失 ×</text>
+<path d="M98 171 L500 171" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<text x="488" y="168" fill="var(--brand)" text-anchor="middle" font-size="29" font-weight="600">›</text>
+<text x="300" y="164" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">重试 repair-42</text>
+<path d="M98 214 L500 214" stroke="var(--sun)" stroke-width="3" fill="none"/>
+<text x="110" y="211" fill="var(--brand)" text-anchor="middle" font-size="29" font-weight="600">‹</text>
+<text x="300" y="207" fill="var(--ink)" text-anchor="middle" font-size="20" font-weight="600">返回原单号 1</text>
+</svg>
+<figcaption>图 11 · 响应丢失后沿用同一编号，取回已经创建的工单。</figcaption>
+</figure>
 
 ## 把一次确认和一次请求分开
 
@@ -25,4 +49,48 @@ summary: "拆开一次丢失的响应，看看怎样让重试继续处理同一�
 
 我会用一个刻意捣乱的测试收尾：让服务端成功保存工单，再丢掉响应。用原编号重试，检查两件事——页面能找回原来的单号，工单列表里也确实只有一条记录。
 
-同主题阅读 · [模型返回了合法 JSON，金额却多了一个零]({% post_url 2026-04-19-structured-output %})
+## 在本地模拟一次响应丢失
+
+用一个字典扮演接收工单的服务。这个实验只验证顺序重试时的行为，字典不会替我们解决并发或进程重启。
+
+~~~python
+tickets = {}
+
+def submit(key, room, lose_response=False):
+    if key in tickets and tickets[key][0] != room:
+        raise ValueError("同一编号的内容已变化")
+    if key not in tickets:
+        tickets[key] = (room, len(tickets) + 1)
+    if lose_response:
+        raise TimeoutError()
+    return tickets[key][1]
+
+try:
+    submit("repair-42", "301", True)
+except TimeoutError:
+    pass
+
+assert submit("repair-42", "301") == 1
+assert len(tickets) == 1
+~~~
+
+现在把第二次请求换成 repair-43，会得到编号 2。两次请求的描述完全相同，系统却没有依据判断用户是重试还是又坏了一台设备。这也是我把操作编号放在确认那一步生成的原因。
+
+## 刷新页面以后呢
+
+如果编号只存在按钮的点击函数里，刷新一次就丢了。我会在服务端保存已确认的操作记录，让页面重新打开时可以查询处理状态。页面上的按钮也要跟着变：已受理就展示单号，结果未知时提供「查询进度」，内容修改后重新确认。
+
+还有一条给自己的验收题。让两个客户端同时提交相同的操作编号，再在数据库里按编号数行，并核对下游实际创建的工单数量。两个客户端碰巧显示相同文案，不能证明后台只执行了一次。
+
+## 再演练一次编号冲突
+
+~~~python
+try:
+    submit("repair-42", "302")
+except ValueError:
+    assert tickets["repair-42"] == ("301", 1)
+else:
+    raise AssertionError("旧操作被新内容覆盖")
+~~~
+
+这个分支对聊天里的「改一下，刚才说错房号了」尤其重要。若原工单已经受理，应展示原单并走更正流程。若还没提交，就让旧确认失效，展示 302 的新摘要。把这两种状态混在一起，系统可能既留着 301 的旧单，又悄悄多开了一张 302 的新单。

@@ -182,3 +182,21 @@ details[open] summary::after { transform:rotate(135deg); margin-top:-3px }
   .stats-panel { width:88vw }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+
+.learning-path,.lesson-list { background:var(--tint); border-radius:14px; padding:16px 22px; margin:20px 0 36px }
+.learning-path { display:flex; flex-wrap:wrap; gap:8px 28px; align-items:center }
+.learning-path a,.lesson-next a,.lesson-list a { color:var(--brand) }
+.learning-path a:hover,.lesson-next a:hover,.lesson-list a:hover { text-decoration:underline }
+.lesson-list summary { cursor:pointer; font-weight:650; justify-content:space-between }
+.lesson-list[open] summary { justify-content:space-between }
+.lesson-list ol { padding-left:1.6em; line-height:2 }
+.lesson-next { display:grid; gap:10px; margin:24px 0 40px }
+.lesson-chart { margin:30px 0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--panel) }
+.lesson-chart svg { width:100%; height:auto; display:block; stroke:none }
+.lesson-chart figcaption { font-size:14px; color:var(--muted); padding:12px 18px; border-top:1px solid var(--line) }
+.prose pre code { padding:0 }
+@media (max-width:600px) {
+  .learning-path { display:grid; gap:6px }
+  .lesson-list { padding:12px 16px }
+  .prose pre { font-size:14px; padding:12px }
+}

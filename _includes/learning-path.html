@@ -1,0 +1,11 @@
+{% assign lessons = site.posts | where_exp: "item", "item.lesson != nil" | sort: "lesson" %}
+      <div class="learning-path" aria-label="按学习阶段阅读">
+        <strong>从这里读起</strong>
+        {% for item in lessons %}
+          {% case item.lesson %}
+            {% when 1 %}<a href="{{ item.url }}">2024 · 算法基础 ↗</a>
+            {% when 3 %}<a href="{{ item.url }}">2025 · 知识库工程 ↗</a>
+            {% when 8 %}<a href="{{ item.url }}">2026 · 大模型应用 ↗</a>
+          {% endcase %}
+        {% endfor %}
+      </div>

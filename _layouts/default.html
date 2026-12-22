@@ -57,10 +57,12 @@
         </div>
         <div class="landscape" aria-hidden="true"></div>
       </section>
+      {% include learning-path.html %}
       <div class="section-head"><h2>最近文章</h2><a href="{{ archive }}">全部文章 <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
     {% elsif page.kind == 'blog' %}
       <section class="archive">
         <h1>{{ page.title | escape }}</h1>
+        {% include learning-path.html %}
         <div id="filters" hidden>
           <label class="searchbox">
             <svg aria-hidden="true"><use href="#i-search"/></svg>
@@ -87,7 +89,24 @@
           {% for category in page.categories %}<a class="category" href="{{ archive }}?category={{ category | url_encode }}">{{ category | escape }}</a>{% endfor %}
           {% for tag in page.tags %}<a class="tag" href="{{ archive }}?tag={{ tag | url_encode }}"># {{ tag | escape }}</a>{% endfor %}
         </div>
+        {% if page.lesson %}
+          {% assign lessons = site.posts | where_exp: "item", "item.lesson != nil" | sort: "lesson" %}
+          <details class="lesson-list">
+            <summary>学习路线 · 第 {{ page.lesson }} / {{ lessons.size }} 篇</summary>
+            <ol>
+              {% for item in lessons %}
+                <li>{% if item.url == page.url %}<strong aria-current="page">{{ item.title | escape }}</strong>{% else %}<a href="{{ item.url }}">{{ item.title | escape }}</a>{% endif %}</li>
+              {% endfor %}
+            </ol>
+          </details>
+        {% endif %}
         <div class="prose">{{ content }}</div>
+        {% if page.lesson %}
+          <div class="lesson-next">
+            {% if page.previous.lesson %}<a href="{{ page.previous.url }}">上一篇 · {{ page.previous.title | escape }}</a>{% endif %}
+            {% if page.next.lesson %}<a href="{{ page.next.url }}">下一篇 · {{ page.next.title | escape }}</a>{% endif %}
+          </div>
+        {% endif %}
         <section class="responses" id="responses" hidden aria-labelledby="comments-heading">
           <div class="section-head">
             <h2 id="comments-heading">评论 <small id="count"></small></h2>
