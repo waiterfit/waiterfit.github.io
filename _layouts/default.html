@@ -16,7 +16,7 @@
   <script defer src="{{ '/journal.js' | relative_url }}"></script>
   {% if page.kind == 'post' %}<script defer src="{{ '/reading.js' | relative_url }}"></script>{% endif %}
 </head>
-<body data-kind="{{ page.kind }}" data-path="{{ page.url | escape }}">
+<body id="page-top" data-kind="{{ page.kind }}" data-path="{{ page.url | escape }}">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="i-diag" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -99,6 +99,12 @@
               {% endfor %}
             </ol>
           </details>
+        {% endif %}
+        {% if page.lesson %}
+          <div class="article-tools" role="navigation" aria-label="文章内导航">
+            <a href="#contents">☰ 本篇目录</a>
+            <a href="#page-top">↑ 返回顶部</a>
+          </div>
         {% endif %}
         <div class="prose">{{ content }}</div>
         {% if page.lesson %}
