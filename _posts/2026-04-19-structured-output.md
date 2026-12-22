@@ -40,6 +40,32 @@ lesson: 9
 
 这里只处理单一商品、无折扣、无其他费用的小票。限定范围之后，才有一条足够明确的关系可以写进程序。
 
+| 名称 | 含义 | 如何提供 |
+| --- | --- | --- |
+| `receipt` | 一张小票的字典 | check 必填 |
+| `unit_fen` | 单价，单位为分 | 字典字段 |
+| `qty` | 购买件数 | 字典字段 |
+| `paid_fen` | 实付金额，单位为分 | 字典字段 |
+| `raw` | 例如 "76.00" 的金额文本 | to_fen 必填 |
+
+### 把字典里的数字取出来算一次
+
+~~~python
+ticket = {"unit_fen": 3800, "qty": 2, "paid_fen": 76000}
+unit = ticket["unit_fen"]   # 3800 分
+quantity = ticket["qty"]   # 两包
+expected = unit * quantity
+actual = ticket["paid_fen"]
+assert expected == 7600
+assert actual - expected == 68400  # 多出 684 元
+~~~
+
+如果小票没有 qty，直接用方括号取值会触发 KeyError。改用 `ticket.get("qty")`，缺失时会得到 None，程序可以指出究竟哪个字段要复核。
+
+### 进阶：为什么把类型检查写在前面
+
+`or` 左边成立时，Python 会直接跳过右边。遇到 None，左边已经判断出它不是整数，就不用再拿它和 0 比较。这种执行方式叫短路求值。把两个条件颠倒，遇到缺失字段反而可能在给出提示前就报错。
+
 ~~~python
 def check(receipt):
     for key in ("unit_fen", "qty", "paid_fen"):

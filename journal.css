@@ -200,3 +200,12 @@ details[open] summary::after { transform:rotate(135deg); margin-top:-3px }
   .lesson-list { padding:12px 16px }
   .prose pre { font-size:14px; padding:12px }
 }
+
+.prose table { display:table; width:100%; border-collapse:collapse; margin:1.4em 0; font-size:.93em; line-height:1.6 }
+.prose th,.prose td { text-align:left; vertical-align:top; padding:.7em .65em; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.prose th { background:var(--tint); color:var(--ink) }
+.prose td:first-child { font-weight:550 }
+@media (max-width:600px) {
+  .prose table { table-layout:fixed; font-size:14px }
+  .prose th,.prose td { padding:8px 5px }
+}

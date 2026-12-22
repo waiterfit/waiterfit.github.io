@@ -61,6 +61,40 @@ lesson: 12
 
 下面用两组手工构造的通过记录演示报告怎么读。真实运行时，这些布尔值应该由检查器或人工复核给出。
 
+| 变量 | 含义 | 用途 |
+| --- | --- | --- |
+| `old` | 旧版每道题是否通过 | 按题名查布尔值 |
+| `new` | 新版同一批题的结果 | 题名必须与旧版一致 |
+| `fixed` | 旧版失败、新版通过的题 | 输出列表 |
+| `broken` | 旧版通过、新版失败的题 | 输出列表 |
+
+### 同一道题的四种走向
+
+| 旧版 | 新版 | 放进哪个列表 |
+| --- | --- | --- |
+| False | True | fixed，修好了 |
+| True | False | broken，退步了 |
+| True | True | 都通过，不放入 |
+| False | False | 仍失败，另行跟踪 |
+
+先挑两道发生变化的题，逐个判断。遍历字典时，循环变量拿到的是键，这里就是题名。
+
+~~~python
+before = {"问答": False, "工单": True}
+after = {"问答": True, "工单": False}
+repaired = []
+for name in before:
+    failed_before = not before[name]  # 旧版没通过
+    passed_now = after[name]          # 新版通过
+    if failed_before and passed_now:
+        repaired.append(name)
+assert repaired == ["问答"]
+~~~
+
+### 进阶：看懂方括号里的循环
+
+把下面的 `[k for k in old if not old[k] and new[k]]` 从中间读起。先看 for，逐个拿题名。再看 if，筛选旧版失败且新版通过的题。最后看最左边的 k，把符合条件的题名放进列表。这就是列表推导式。末尾用 sum 统计时，True 按 1、False 按 0 相加。
+
 ~~~python
 old = {"问答": False, "小票": True, "问数": True, "工单": True}
 new = {"问答": True, "小票": True, "问数": True, "工单": False}
